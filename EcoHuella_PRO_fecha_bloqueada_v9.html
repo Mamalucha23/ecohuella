@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EcoHuella · Calculadora de huella de carbono</title>
+<style>
+:root{--sky1:#4cc3f3;--sky2:#d6f5ff;--g1:#9fe39a;--g2:#1e9a45;--ink:#0b3a52;--ink2:#2b6684;--glass:rgba(255,255,255,.42);--glassb:rgba(255,255,255,.9);--sh:rgba(10,90,130,.28);--bg:linear-gradient(180deg,#2aa9e6 0%,#7fd6f7 45%,#d6f5ff 78%);--hill:#5cc65a;--hill2:#1e9a45;--field:rgba(255,255,255,.7);--warn:#e86a1c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root:not([data-theme="light"]){}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e6fbff;--ink2:#9fd9ea;--glass:rgba(10,40,70,.5);--glassb:rgba(120,230,255,.45);--sh:rgba(0,0,0,.55);--bg:linear-gradient(180deg,#020b24 0%,#06304f 55%,#0a5a6a 100%);--hill:#0e6b4d;--hill2:#063b33;--field:rgba(5,25,50,.65)}}
+:root[data-theme="dark"]{--ink:#e6fbff;--ink2:#9fd9ea;--glass:rgba(10,40,70,.5);--glassb:rgba(120,230,255,.45);--sh:rgba(0,0,0,.55);--bg:linear-gradient(180deg,#020b24 0%,#06304f 55%,#0a5a6a 100%);--hill:#0e6b4d;--hill2:#063b33;--field:rgba(5,25,50,.65)}
+*{box-sizing:border-box}[hidden]{display:none!important}html{height:100%;scroll-padding-top:90px}
+body{margin:0;min-height:100%;font:16px/1.5 "Segoe UI","Frutiger","Trebuchet MS",system-ui,sans-serif;color:var(--ink);background:var(--bg) fixed}
+#sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.orb{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.9),rgba(255,255,255,.15) 60%,transparent 70%);animation:fl 14s ease-in-out infinite}
+@keyframes fl{50%{transform:translate(20px,-40px)}}
+.cloud{position:absolute;height:60px;width:200px;border-radius:60px;background:rgba(255,255,255,.55);filter:blur(6px);animation:dr 60s linear infinite}
+@keyframes dr{from{transform:translateX(-300px)}to{transform:translateX(110vw)}}
+.hill{position:absolute;left:-10%;right:-10%;bottom:-8vh;height:30vh;border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 50% 0,var(--hill),var(--hill2))}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:8px;padding:8px 14px;margin:0;background:linear-gradient(180deg,rgba(255,255,255,.7),var(--glass) 50%,rgba(255,255,255,.2));backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border-bottom:1px solid var(--glassb);box-shadow:0 6px 24px var(--sh);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:20px;color:var(--ink)}
+.tabs{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+.tab{display:flex;align-items:center;gap:6px;border:1px solid transparent;background:none;color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer;font:inherit;font-size:14px;white-space:nowrap}
+.tab svg{width:22px;height:22px}.tab:hover{background:rgba(255,255,255,.4)}
+.tab[aria-selected=true]{background:linear-gradient(#fff,#bfeaff);border-color:#fff;box-shadow:0 2px 8px var(--sh);color:#0b3a52}
+.live{padding:4px 12px;border-radius:999px;background:linear-gradient(#fff9,#fff3);border:1px solid var(--glassb);font-weight:700;font-size:14px}
+main{max-width:1180px;margin:0 auto;padding:18px 14px 160px}
+.glass{position:relative;overflow:hidden;background:var(--glass);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid rgba(255,255,255,.4);border-top:1.5px solid var(--glassb);border-left:1.5px solid var(--glassb);border-radius:22px;padding:18px;box-shadow:0 14px 34px var(--sh)}
+.glass::before{content:"";position:absolute;inset:0 0 55% 0;background:linear-gradient(170deg,rgba(255,255,255,.45),transparent 70%);pointer-events:none}
+.glass>*{position:relative}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.g4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+h1,h2,h3{margin:0 0 8px}h1{font-size:clamp(26px,5vw,44px);text-shadow:0 2px 0 rgba(255,255,255,.6)}h2{font-size:22px}h3{font-size:17px}
+p{margin:6px 0}.mut{color:var(--ink2);font-size:14px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 3px}
+input[type=number],input[type=text],select{width:100%;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.9);background:var(--field);color:var(--ink);font:inherit;box-shadow:inset 0 2px 5px rgba(0,60,100,.2)}
+:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+.field-error{display:block;color:#b42318;font-size:12px;font-weight:700;margin:3px 2px 7px}
+.invalid{border:2px solid #d92d20!important;background:#fff1f0!important}
+.auth-screen{max-width:560px;margin:24px auto;padding:16px}.auth-screen .glass{margin-bottom:14px}
+.auth-screen input{width:100%;padding:9px 12px;border-radius:12px;border:1px solid #fff;background:var(--field);color:var(--ink);font:inherit}
+.auth-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+button,select,input{touch-action:manipulation}
+#receiptPreview{display:block;max-width:100%;max-height:280px;object-fit:contain;border-radius:12px;margin-top:10px;border:1px solid #fff}
+.transport-panel{grid-column:1/-1}
+.btn{position:relative;overflow:hidden;border:1px solid #0a6e9b;border-radius:999px;padding:10px 22px;font:inherit;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(#58d0ff 0%,#1a9be0 50%,#0a7fc4 51%,#27b6f0 100%);text-shadow:0 1px 2px rgba(0,50,90,.6);box-shadow:0 4px 10px var(--sh),inset 0 -3px 6px rgba(255,255,255,.35);transition:transform .15s,box-shadow .15s}
+.btn::after{content:"";position:absolute;left:6%;right:6%;top:2px;height:46%;border-radius:999px;background:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.15))}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px var(--sh),0 0 14px #8fe3ff}
+.btn:active{transform:translateY(1px);box-shadow:inset 0 3px 8px rgba(0,40,80,.5)}
+.btn.green{border-color:#127a34;background:linear-gradient(#b6f2a8 0%,#43c05a 50%,#1e9a45 51%,#5bd070 100%)}
+.btn.red{border-color:#a02b12;background:linear-gradient(#ffb18a 0%,#ee6a30 50%,#d24a14 51%,#f08a4c 100%)}
+.btn.sm{padding:6px 14px;font-size:13px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.kpi{text-align:center}.kpi b{font-size:28px;display:block}
+.ring{width:96px;height:96px}
+.liq{height:22px;border-radius:999px;background:rgba(0,60,100,.25);box-shadow:inset 0 2px 5px rgba(0,40,80,.4);overflow:hidden;border:1px solid #fff8}
+.liq i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(#d6ffc8,#5bd070 45%,#1e9a45 55%,#46c261);box-shadow:0 0 10px #7fe38a;transition:width .6s}
+.liq i.over{background:linear-gradient(#ffd2b0,#ee6a30 45%,#d24a14 55%,#f08a4c)}
+input[type=range]{-webkit-appearance:none;width:100%;height:16px;border-radius:999px;background:linear-gradient(#bfe9ff,#6cc7f2);box-shadow:inset 0 2px 4px rgba(0,50,90,.5);border:1px solid #fff}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#59d0ff 45%,#0a7fc4);border:1px solid #0a6e9b;box-shadow:0 2px 6px var(--sh);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#59d0ff 45%,#0a7fc4);border:1px solid #0a6e9b}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;text-align:left;border-bottom:1px solid rgba(255,255,255,.5)}
+.scroll{overflow-x:auto}
+.view{display:none}.view.on{display:block}
+.tip{position:fixed;z-index:50;pointer-events:none;padding:6px 10px;border-radius:10px;background:rgba(5,40,70,.9);color:#fff;font-size:13px;opacity:0}
+#toasts{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;display:grid;gap:8px;max-width:calc(100vw - 24px)}
+.toast{padding:10px 16px;border-radius:16px;background:linear-gradient(#fffe,#cdf1ffcc);color:#0b3a52;border:1px solid #fff;box-shadow:0 8px 20px var(--sh);backdrop-filter:blur(12px);animation:ti .3s}
+@keyframes ti{from{transform:translateY(20px);opacity:0}}
+.chk{display:flex;gap:8px;align-items:flex-start;font-weight:500}.chk input{margin-top:5px;width:20px;height:20px}
+.note{font-size:13px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.45)}
+.cap{display:inline-flex;padding:4px;border-radius:999px;background:rgba(0,60,100,.25);box-shadow:inset 0 2px 5px rgba(0,40,80,.4);border:1px solid #fff8;margin:6px 0}
+.cap button{border:0;border-radius:999px;padding:8px 18px;font:inherit;font-weight:700;color:var(--ink);background:none;cursor:pointer}
+.cap button[aria-pressed=true]{color:#fff;text-shadow:0 1px 2px rgba(0,50,90,.6);background:linear-gradient(#58d0ff,#1a9be0 50%,#0a7fc4 51%,#27b6f0);box-shadow:0 2px 8px var(--sh),inset 0 -3px 6px rgba(255,255,255,.35)}
+.badge{display:inline-block;padding:6px 18px;border-radius:999px;font-weight:800;color:#0b3a52;border:1px solid #fff;box-shadow:0 3px 10px var(--sh),inset 0 -3px 6px rgba(255,255,255,.4)}
+input[type=file]::file-selector-button{border:1px solid #0a6e9b;border-radius:999px;padding:6px 14px;margin-right:8px;font:inherit;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(#58d0ff,#1a9be0 50%,#0a7fc4 51%,#27b6f0)}
+.btn:disabled{opacity:.5;cursor:default;transform:none}fieldset{min-width:0}summary{cursor:pointer;font-weight:600;margin:6px 0}ul.rec{padding-left:20px;margin:6px 0}
+</style></head><body>
+<div id="sky" aria-hidden="true"><div class="cloud" style="top:12%"></div><div class="cloud" style="top:30%;animation-delay:-30s;width:260px"></div>
+<div class="orb" style="width:90px;height:90px;left:8%;top:60%"></div><div class="orb" style="width:50px;height:50px;left:70%;top:25%;animation-delay:-5s"></div><div class="orb" style="width:130px;height:130px;left:85%;top:65%;animation-delay:-9s"></div><div class="hill"></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe8ff"/><stop offset=".5" stop-color="#1a9be0"/><stop offset="1" stop-color="#0a5f9e"/></linearGradient>
+<linearGradient id="gG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4ffc4"/><stop offset=".5" stop-color="#43c05a"/><stop offset="1" stop-color="#136a2c"/></linearGradient>
+<linearGradient id="gY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".5" stop-color="#ffb81c"/><stop offset="1" stop-color="#d9780a"/></linearGradient>
+<linearGradient id="gO" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd0b0"/><stop offset=".5" stop-color="#ee6a30"/><stop offset="1" stop-color="#a8310a"/></linearGradient>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 12 12 3l9 9h-3v9h-5v-6h-2v6H6v-9z" fill="url(#gB)" stroke="#0a5f9e"/><path d="M5 11 12 5l7 6z" fill="#fff6"/></symbol>
+<symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3" fill="url(#gB)" stroke="#0a5f9e"/><rect x="7" y="5" width="10" height="4" rx="1" fill="#e8fbff"/><g fill="#fff"><circle cx="8" cy="13" r="1.4"/><circle cx="12" cy="13" r="1.4"/><circle cx="16" cy="13" r="1.4"/><circle cx="8" cy="17" r="1.4"/><circle cx="12" cy="17" r="1.4"/><circle cx="16" cy="17" r="1.4"/></g></symbol>
+<symbol id="i-sim" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="3" rx="1.5" fill="#9fd9ea"/><rect x="3" y="11" width="18" height="3" rx="1.5" fill="#9fd9ea"/><rect x="3" y="17" width="18" height="3" rx="1.5" fill="#9fd9ea"/><circle cx="8" cy="6.5" r="3" fill="url(#gG)" stroke="#136a2c"/><circle cx="15" cy="12.5" r="3" fill="url(#gB)" stroke="#0a5f9e"/><circle cx="10" cy="18.5" r="3" fill="url(#gY)" stroke="#d9780a"/></symbol>
+<symbol id="i-hist" viewBox="0 0 24 24"><rect x="3" y="13" width="4.5" height="8" rx="1" fill="url(#gB)"/><rect x="9.7" y="7" width="4.5" height="14" rx="1" fill="url(#gG)"/><rect x="16.5" y="3" width="4.5" height="18" rx="1" fill="url(#gY)"/></symbol>
+<symbol id="i-ito" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="url(#gB)" stroke="#0a5f9e"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7z" fill="url(#gG)" stroke="#136a2c"/></symbol>
+<symbol id="i-fact" viewBox="0 0 24 24"><path d="M4 3h12l4 4v14H4z" fill="url(#gB)" stroke="#0a5f9e"/><path d="M7 11h10M7 15h10M7 8h5" stroke="#fff" stroke-width="1.6"/></symbol>
+<symbol id="i-priv" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.500-2 8-6 8-11V5z" fill="url(#gG)" stroke="#136a2c"/><path d="m8 12 3 3 5-6" fill="none" stroke="#fff" stroke-width="2.4"/></symbol>
+<symbol id="i-car" viewBox="0 0 24 24"><path d="M3 15v-3l2-5h14l2 5v3z" fill="url(#gB)" stroke="#0a5f9e"/><circle cx="7.5" cy="16" r="2.4" fill="#234"/><circle cx="16.5" cy="16" r="2.4" fill="#234"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="url(#gY)" stroke="#d9780a"/></symbol>
+<symbol id="i-bin" viewBox="0 0 24 24"><path d="M5 7h14l-1.500 14h-11z" fill="url(#gG)" stroke="#136a2c"/><rect x="4" y="4" width="16" height="3" rx="1.500" fill="#9be08f"/></symbol>
+<symbol id="i-food" viewBox="0 0 24 24"><path d="M12 6c-4-3-9 0-8 6 1 5 5 9 8 8 3 1 7-3 8-8 1-6-4-9-8-6z" fill="url(#gO)" stroke="#a8310a"/><path d="M12 6c0-2 1-3 3-4" stroke="#136a2c" stroke-width="2" fill="none"/></symbol>
+</defs></svg>
+<section id="authScreen" class="auth-screen"><div class="glass">
+<h1>EcoHuella</h1><p class="mut">Inicia sesión o crea una cuenta para guardar tus cálculos en este dispositivo.</p>
+<div class="cap"><button type="button" id="loginTab">Iniciar sesión</button><button type="button" id="registerTab">Crear cuenta</button></div>
+<form id="loginForm" novalidate><label for="loginEmail">Correo</label><input id="loginEmail" type="email" autocomplete="username"><small id="loginEmailErr" class="field-error"></small>
+<label for="loginPass">Contraseña</label><div class="row"><input id="loginPass" type="password" autocomplete="current-password" style="flex:1;min-width:0"><button type="button" class="btn sm" id="showLogin">Ver</button></div><small id="loginPassErr" class="field-error"></small>
+<div class="auth-actions"><button type="submit" class="btn green">Entrar</button><button type="button" class="btn" id="forgotBtn">Olvidé mi contraseña</button></div></form>
+<form id="registerForm" novalidate hidden><label for="regName">Nombre completo</label><input id="regName" type="text"><small id="regNameErr" class="field-error"></small>
+<label for="regEmail">Correo</label><input id="regEmail" type="email"><small id="regEmailErr" class="field-error"></small>
+<label for="regBirth">Fecha de nacimiento</label><input id="regBirth" type="date"><small id="regBirthErr" class="field-error"></small>
+<label for="regType">Tipo de usuario</label><select id="regType"><option value="estudiante">Estudiante</option><option value="particular">Particular</option></select>
+<div id="institutionWrap"><label for="regInstitution">Institución educativa</label><input id="regInstitution" type="text"></div><small id="regInstitutionErr" class="field-error"></small>
+<label for="regPass">Contraseña (mínimo 6 caracteres)</label><div class="row"><input id="regPass" type="password" style="flex:1;min-width:0"><button type="button" class="btn sm" id="showReg">Ver</button></div><small id="regPassErr" class="field-error"></small>
+<label for="regPass2">Confirma la contraseña</label><div class="row"><input id="regPass2" type="password" style="flex:1;min-width:0"><button type="button" class="btn sm" id="showReg2">Ver</button></div><small id="regPass2Err" class="field-error"></small>
+<div class="auth-actions"><button type="submit" class="btn green">Crear cuenta</button></div></form>
+<div id="resetBox" hidden><h3>Recuperar contraseña</h3><p class="mut">Confirma el correo y fecha de nacimiento registrados.</p>
+<label for="resetEmail">Correo</label><input id="resetEmail" type="email"><small id="resetEmailErr" class="field-error"></small>
+<label for="resetBirth">Fecha de nacimiento</label><input id="resetBirth" type="date"><small id="resetBirthErr" class="field-error"></small>
+<label for="resetPass">Nueva contraseña</label><div class="row"><input id="resetPass" type="password" style="flex:1;min-width:0"><button type="button" class="btn sm" id="showReset">Ver</button></div><small id="resetPassErr" class="field-error"></small>
+<label for="resetPass2">Confirma la nueva contraseña</label><input id="resetPass2" type="password"><small id="resetPass2Err" class="field-error"></small>
+<div class="auth-actions"><button type="button" class="btn green" id="resetSave">Guardar contraseña</button><button type="button" class="btn" id="resetCancel">Cancelar</button></div></div>
+<p id="authMsg" class="note" aria-live="polite"></p><button type="button" class="btn sm" id="designerBtn">Panel del diseñador</button></div>
+<div id="designerBox" class="glass" hidden><h2>Panel del diseñador</h2><p class="mut">Solo muestra cuentas de este navegador. Nunca muestra contraseñas.</p><div id="designerList"></div>
+<div class="auth-actions"><button type="button" class="btn sm green" id="exportAccounts">Exportar datos</button><button type="button" class="btn sm red" id="clearAccounts">Borrar cuentas locales</button><button type="button" class="btn sm" id="closeDesigner">Cerrar</button></div></div></section>
+<div id="appShell" hidden>
+<nav aria-label="Navegación principal">
+<div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="url(#gB)" stroke="#0a5f9e"/><path d="M6 16c4 0 9-3 10-9-5 0-9 3-10 9z" fill="url(#gG)" stroke="#136a2c"/><ellipse cx="9" cy="7" rx="5" ry="2.500" fill="#fff8"/></svg>EcoHuella</div>
+<div class="tabs" role="tablist" id="tabs"></div><span id="profileName" class="mut"></span><button class="btn sm red" id="logoutBtn" type="button">Salir</button>
+<div class="live" aria-live="polite" title="Huella actual">🌿 <span id="liveV">—</span></div>
+<button class="btn sm" id="themeBtn" aria-label="Cambiar tema Día Aero o Noche Bioluminiscente">🌙 Tema</button>
+</nav>
+<main id="main">
+<section id="v-inicio" class="view on" aria-label="Inicio">
+<div class="glass"><h1>Conoce tu huella de carbono</h1>
+<p style="max-width:62ch">Estima en minutos cuántos kg de CO₂e emites al mes en transporte, electricidad, residuos y alimentación, y prueba cómo reducirla. Proyecto de Desarrollo Sustentable, ITO · Grupo 5SD.</p>
+<div class="row" style="margin-top:12px"><button class="btn green" data-go="calc">Calcular mi huella</button><button class="btn" id="demoAll">Cargar ejemplo de estudiante ITO</button></div>
+<p class="note" style="margin-top:14px">Fórmula: emisiones estimadas = dato de actividad × factor de emisión. Los resultados son estimaciones orientativas con fines educativos.</p></div>
+<div id="kpiHome" class="grid g4" style="margin-top:16px"></div></section>
+
+<section id="v-calc" class="view" aria-label="Calculadora"><div class="glass">
+<h2>Calculadora de huella</h2>
+<div class="cap" role="group" aria-label="Modo de captura"><button type="button" id="mQ" aria-pressed="true">Cálculo rápido</button><button type="button" id="mW" aria-pressed="false">Asistente paso a paso</button></div>
+<div id="wizBar" hidden style="margin:10px 0"><span id="wizTxt" class="mut"></span><div class="liq" role="progressbar" aria-label="Progreso del asistente"><i id="wizPct" style="width:25%"></i></div></div>
+<div class="row"><button class="btn sm" id="exBtn">Cargar ejemplo de estudiante ITO</button></div>
+<div style="max-width:320px;margin:10px 0"><label for="calcMonth">Mes que deseas calcular</label><input type="month" id="calcMonth"></div>
+<form id="f" onsubmit="return false" class="grid g2" style="margin-top:8px">
+<fieldset class="glass" data-step="1" style="border-radius:18px;grid-column:1/-1"><h3><svg width="22" height="22"><use href="#i-car"/></svg> Transporte</h3>
+<label for="transportType">Selecciona tu medio de transporte</label><select id="transportType"><option value="car">Automóvil</option><option value="moto">Motocicleta</option><option value="taxi">Taxi o aplicación</option><option value="bus">Autobús / colectivo</option><option value="walk">Bicicleta / caminata</option></select>
+<div id="veh" class="grid g2"></div>
+<div id="taxiPanel" class="transport-panel" hidden><label for="taxi">Kilómetros por semana en taxi o app</label><input type="number" id="taxi" min="0" step="any" value="0"></div>
+<div id="busPanel" class="transport-panel" hidden><label for="bus">Kilómetros por semana en autobús / colectivo</label><input type="number" id="bus" min="0" step="any" value="0"></div>
+<div id="walkPanel" class="transport-panel" hidden><p class="note">La bicicleta y la caminata se consideran transporte de cero emisiones directas.</p></div></fieldset>
+<fieldset class="glass" data-step="2" style="border-radius:18px"><h3><svg width="22" height="22"><use href="#i-bolt"/></svg> Electricidad</h3>
+<label for="kwh">Consumo del recibo bimestral (kWh)</label><input type="number" id="kwh" min="0" step="any" value="0"><small id="kwhErr" class="field-error"></small><p class="mut">Se divide entre 2 para calcular el promedio mensual.</p>
+<div class="note"><b>📷 Registrar mediante cámara</b><p class="mut">Sube o toma una foto de tu recibo. Se lee solo en tu navegador y la imagen no se guarda en memoria ni en localStorage.</p><input type="file" id="cam" accept="image/*" capture="environment" aria-label="Foto del recibo de luz"><img id="receiptPreview" alt="Vista previa del recibo" hidden><div id="ocrBox" hidden><p id="ocrMsg" aria-live="polite"></p><div class="row"><div><label for="ocrKwh">kWh del periodo</label><input type="number" id="ocrKwh" min="0" step="any" value=""></div><div><label for="ocrDays">Días del periodo</label><input type="number" id="ocrDays" min="1" value=""></div></div><button class="btn sm green" type="button" id="ocrOk" style="margin-top:8px">Confirmar y usar</button></div></div></fieldset>
+<fieldset class="glass" data-step="3" style="border-radius:18px"><h3><svg width="22" height="22"><use href="#i-bin"/></svg> Residuos (kg por semana)</h3>
+<details open><summary>Clasificación asistida: confirma las cantidades por tipo</summary><div class="row"><div><label for="wTot">Total aproximado (kg/sem)</label><input type="number" id="wTot" min="0" step="0.1" value="0"></div><button class="btn sm" type="button" id="wSug">Sugerir reparto</button></div>
+<div class="grid g3"><div><label for="org">Orgánicos</label><input type="number" id="org" min="0" step="0.1" value="0"></div><div><label for="pet">Plástico/PET</label><input type="number" id="pet" min="0" step="0.1" value="0"></div><div><label for="pap">Papel y cartón</label><input type="number" id="pap" min="0" step="0.1" value="0"></div><div><label for="vid">Vidrio</label><input type="number" id="vid" min="0" step="0.1" value="0"></div><div><label for="met">Aluminio/Metales</label><input type="number" id="met" min="0" step="0.1" value="0"></div><div><label for="waste">Residuos mezclados</label><input type="number" id="waste" min="0" step="0.1" value="0"></div></div></details></fieldset>
+<fieldset class="glass" data-step="4" style="border-radius:18px;grid-column:1/-1"><h3><svg width="22" height="22"><use href="#i-food"/></svg> Alimentación (opcional)</h3>
+<label class="chk"><input type="checkbox" id="foodOn"> Incluir alimentación en el cálculo completo</label>
+<div id="foodBox" class="grid g3" hidden><div><label for="beef">Res (kg/sem)</label><input type="number" id="beef" min="0" step="0.1" value="0"></div><div><label for="pork">Cerdo (kg/sem)</label><input type="number" id="pork" min="0" step="0.1" value="0"></div><div><label for="chick">Pollo/pescado (kg/sem)</label><input type="number" id="chick" min="0" step="0.1" value="0"></div><div><label for="dairy">Lácteos (kg/sem)</label><input type="number" id="dairy" min="0" step="0.1" value="0"></div><div><label for="plant">Plantas (kg/sem)</label><input type="number" id="plant" min="0" step="0.1" value="0"></div></div></fieldset>
+<fieldset class="glass" data-step="4" style="border-radius:18px;grid-column:1/-1"><h3>🛍️ Consumo de productos (opcional)</h3>
+<label class="chk"><input type="checkbox" id="prodOn"> Incluir consumo de productos</label>
+<div id="prodBox" hidden><div class="grid g3"><div><label for="bot">Botellas desechables (por semana)</label><input type="number" id="bot" min="0" value="0"></div><div><label for="reuse">Veces por semana que usas reutilizable en su lugar</label><input type="number" id="reuse" min="0" value="0"></div><div><label for="rop">Prendas de ropa compradas (por mes)</label><input type="number" id="rop" min="0" value="0"></div><div><label for="ele">Electrónicos comprados (por año)</label><input type="number" id="ele" min="0" value="0"></div></div><p class="note">Factores referenciales: estimación educativa, no medición.</p></div></fieldset>
+<div id="wizNav" class="row" hidden style="grid-column:1/-1"><button class="btn sm" type="button" id="pv">Anterior</button><button class="btn sm green" type="button" id="nx">Siguiente</button></div>
+<div id="calcBar" style="grid-column:1/-1"><label class="chk"><input type="checkbox" id="priv"> Acepto el aviso de privacidad: mis datos se procesan solo en este navegador.</label>
+<div class="row" style="margin-top:10px"><button class="btn green" id="calcBtn" type="button">Calcular y guardar</button></div></div>
+</form></div>
+<div id="res" style="margin-top:16px"></div></section>
+
+<section id="v-sim" class="view" aria-label="Simulador"><div class="glass"><h2>¿Qué pasaría si…?</h2><p class="mut">Calcula primero tu huella en la pestaña Calculadora. Mueve los controles y mira el ahorro al instante.</p><div id="simBox"></div></div></section>
+
+<section id="v-hist" class="view" aria-label="Historial"><div class="glass"><h2>Historial mensual</h2>
+<div class="row"><button class="btn sm green" id="expJ">Exportar JSON</button><button class="btn sm green" id="expC">Exportar CSV</button><button class="btn sm red" id="delAll">Borrar todo</button></div>
+<div id="histBox" style="margin-top:12px"></div></div></section>
+
+<section id="v-ito" class="view" aria-label="Estadísticas ITO"><div class="glass"><h2>Estadísticas piloto · Muestra ITO</h2>
+<div class="row"><button class="btn sm" id="simPilot">Simular muestra de 30 estudiantes</button><button class="btn sm red" id="clrPilot">Vaciar muestra</button></div>
+<form id="pf" class="row" style="margin-top:12px" onsubmit="return false"><div><label for="pT">Transporte kg</label><input type="number" id="pT" min="0" value="60"></div><div><label for="pE">Electricidad kg</label><input type="number" id="pE" min="0" value="40"></div><div><label for="pR">Residuos kg</label><input type="number" id="pR" min="0" value="15"></div><div><label for="pM">Transporte más usado</label><select id="pM"><option>Autobús</option><option>Auto</option><option>Taxi</option><option>Bici/caminata</option></select></div><div><label for="pD">Reducción lograda %</label><input type="number" id="pD" min="0" max="100" value="8"></div><button class="btn sm green" id="pAdd" type="button">Agregar estudiante</button></form>
+<div id="itoBox" style="margin-top:14px"></div></div></section>
+
+<section id="v-fact" class="view" aria-label="Factores"><div class="glass"><h2>Factores de emisión</h2><div class="scroll"><table><thead><tr><th>Variable</th><th>Factor</th><th>Unidad</th><th>Fuente</th><th>Año</th></tr></thead><tbody id="ftb"></tbody></table></div>
+<p class="note" style="margin-top:10px">Estimaciones orientativas con fines educativos. Los factores de materiales, alimentos y productos son valores de referencia del prototipo; verifica siempre la edición vigente de cada fuente.</p></div></section>
+
+<section id="v-priv" class="view" aria-label="Privacidad"><div class="glass"><h2>Transparencia y privacidad</h2>
+<p>Todo se calcula y se guarda en tu navegador (localStorage). No hay servidores ni cuentas, y nadie recibe tus datos.</p>
+<p>Puedes descargar tu historial en JSON o CSV y borrar todo desde la pestaña Historial.</p>
+<p class="note">Los resultados son estimaciones orientativas con fines educativos. No sustituyen una auditoría ambiental.</p></div></section>
+</main>
+</div>
+<div id="toasts" role="status" aria-live="polite"></div><div class="tip" id="tip"></div>
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)};
+var TABS=[["inicio","Inicio","home"],["calc","Calculadora","calc"],["sim","Simulador","sim"],["hist","Historial","hist"],["ito","Estadísticas ITO","ito"],["fact","Factores","fact"],["priv","Privacidad","priv"]];
+var F={car:.21,taxi:.17,bus:.089,kwh:.435,waste:.5,beef:27,pork:12.1,chick:6.9,dairy:3.2,plant:2},F2={gas:2.31,die:2.68,org:.45,pet:2,pap:1.1,vid:.3,met:1.8,mez:.5,bot:.08,rop:10,ele:60};
+var W=4.33,CAT=[["Transporte","tr","#1a9be0"],["Electricidad","el","#ffb81c"],["Residuos","wa","#43c05a"],["Alimentación","fo","#ee6a30"],["Productos","pr","#9b6bdc"]];
+var FACT=[["Gasolina",F2.gas,"kg CO₂e/L","INECC / IPCC","2023"],["Diésel",F2.die,"kg CO₂e/L","INECC / IPCC","2023"],["Taxi o app",F.taxi,"kg CO₂e/km","INECC","2023"],["Autobús",F.bus,"kg CO₂e/km","INECC / EPA","2023"],["Electricidad",F.kwh,"kg CO₂e/kWh","SEMARNAT · Sistema Eléctrico Nacional","2023"],["Residuos orgánicos",F2.org,"kg CO₂e/kg","IPCC / EPA (ref.)","2023"],["Plástico / PET",F2.pet,"kg CO₂e/kg","IPCC / EPA (ref.)","2023"],["Papel y cartón",F2.pap,"kg CO₂e/kg","IPCC / EPA (ref.)","2023"],["Vidrio",F2.vid,"kg CO₂e/kg","IPCC / EPA (ref.)","2023"],["Aluminio / metales",F2.met,"kg CO₂e/kg","IPCC / EPA (ref.)","2023"],["Residuos mezclados",F2.mez,"kg CO₂e/kg","IPCC / EPA","2023"],["Res",F.beef,"kg CO₂e/kg","IPCC / EPA (ref.)","2023"],["Cerdo",F.pork,"kg CO₂e/kg","IPCC / EPA (ref.)","2023"],["Pollo / pescado",F.chick,"kg CO₂e/kg","IPCC / EPA (ref.)","2023"],["Lácteos",F.dairy,"kg CO₂e/kg","IPCC / EPA (ref.)","2023"],["Dieta de plantas",F.plant,"kg CO₂e/kg","IPCC / EPA (ref.)","2023"],["Botella desechable",F2.bot,"kg CO₂e/unidad","Estimación educativa","2023"],["Prenda de ropa",F2.rop,"kg CO₂e/prenda","Estimación educativa","2023"],["Electrónico",F2.ele,"kg CO₂e/unidad","Estimación educativa","2023"]];
+var st={cur:null,hist:[],pilot:[]},userKey=(function(){try{var m=localStorage.getItem("eh_session_v1")||"";return m?"_"+m.replace(/[^a-z0-9]/g,"_"):""}catch(e){return ""}})();
+function ld(){try{st.hist=JSON.parse(localStorage.getItem("eh_h"+userKey)||"[]");st.cur=JSON.parse(localStorage.getItem("eh_c"+userKey)||"null");st.pilot=JSON.parse(localStorage.getItem("eh_p"+userKey)||"[]");st.hist.concat(st.cur?[st.cur]:[]).forEach(function(x){x.fo=x.fo||0;x.pr=x.pr||0})}catch(e){}}
+function sv(){try{localStorage.setItem("eh_h"+userKey,JSON.stringify(st.hist));localStorage.setItem("eh_c"+userKey,JSON.stringify(st.cur));localStorage.setItem("eh_p"+userKey,JSON.stringify(st.pilot));return true}catch(e){toast("No se pudo guardar en este navegador: "+(e&&e.message?e.message:"error de almacenamiento"));return false}}
+function toast(t){var d=document.createElement("div");d.className="toast";d.textContent=t;$("toasts").appendChild(d);setTimeout(function(){d.remove()},3200)}
+function n(id){var e=$(id);return e?Math.max(0,parseFloat(e.value)||0):0}
+function r1(x){return Math.round(x*10)/10}
+var NI=["car","daysC","kmlC","persC","moto","daysM","kmlM","persM","taxi","bus","walk","kwh","waste","org","pet","pap","vid","met","beef","pork","chick","dairy","plant","bot","reuse","rop","ele"];
+function pe(i,p){var kml=i["kml"+p]||(p==="C"?12:30);return (i["fuel"+p]==="die"?F2.die:F2.gas)/kml/Math.max(1,i["pers"+p]||1)}
+function wk(i){return{C:(i.car||0)*(i.daysC||1),M:(i.moto||0)*(i.daysM||1)}}
+function calc(i){var w=wk(i),efc=pe(i,"C"),tr=(w.C*efc+w.M*pe(i,"M")+(i.taxi||0)*F.taxi+(i.bus||0)*F.bus)*W,el=((i.kwh||0)/2)*F.kwh,
+wa=((i.org||0)*F2.org+(i.pet||0)*F2.pet+(i.pap||0)*F2.pap+(i.vid||0)*F2.vid+(i.met||0)*F2.met+(i.waste||0)*F2.mez)*W,fo=0,pr=0;
+if(i.foodOn)fo=(i.beef*F.beef+i.pork*F.pork+i.chick*F.chick+i.dairy*F.dairy+i.plant*F.plant)*W;
+if(i.prodOn)pr=Math.max(0,(i.bot||0)-(i.reuse||0))*F2.bot*W+(i.rop||0)*F2.rop+(i.ele||0)*F2.ele/12;
+var o={tr:r1(tr),el:r1(el),wa:r1(wa),fo:r1(fo),pr:r1(pr),inp:i,efc:efc};o.total=r1(o.tr+o.el+o.wa+o.fo+o.pr);return o}
+function read(){var o={};NI.forEach(function(k){o[k]=n(k)});o.transportType=$("transportType").value;if(o.transportType!=="car"){o.car=0;o.daysC=0}if(o.transportType!=="moto"){o.moto=0;o.daysM=0}if(o.transportType!=="taxi")o.taxi=0;if(o.transportType!=="bus")o.bus=0;o.fuelC=$("fuelC").value;o.fuelM=$("fuelM").value;o.foodOn=$("foodOn").checked;o.prodOn=$("prodOn").checked;return o}
+function fill(i){Object.keys(i).forEach(function(k){var e=$(k);if(!e)return;if(e.type==="checkbox")e.checked=i[k];else e.value=i[k]});if(i.transportType)$("transportType").value=i.transportType;$("foodBox").hidden=!$("foodOn").checked;$("prodBox").hidden=!$("prodOn").checked;if(typeof transportUI==="function")transportUI()}
+var EX={transportType:"car",car:12,daysC:4,fuelC:"gas",kmlC:12,persC:2,moto:8,daysM:2,fuelM:"gas",kmlM:30,persM:1,taxi:6,bus:60,walk:10,kwh:95,org:4,pet:.6,pap:.8,vid:.3,met:.1,waste:1.5,foodOn:true,beef:.2,pork:.2,chick:.8,dairy:1,plant:3,prodOn:true,bot:5,reuse:2,rop:1,ele:1};
+function main(o){var m=0,k="";CAT.forEach(function(c){if(o[c[1]]>m){m=o[c[1]];k=c[0]}});return k||"—"}
+function ring(p,col){var c=2*Math.PI*38,d=Math.min(1,p)*c;return '<svg class="ring" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="38" fill="none" stroke="rgba(0,60,100,.25)" stroke-width="12"/><circle cx="48" cy="48" r="38" fill="none" stroke="'+col+'" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+d+' '+c+'" transform="rotate(-90 48 48)"/><text x="48" y="54" text-anchor="middle" font-size="18" font-weight="700" fill="currentColor">'+Math.round(p*100)+'%</text></svg>'}
+function currentMonthKey(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)}
+function monthKey(){var v=$("calcMonth").value;if(v)return v;return currentMonthKey()}
+function enforceCurrentMonth(){var e=$("calcMonth"),min=currentMonthKey();e.min=min;if(!e.value){e.value=min;return true}return e.value>=min}
+function previousRecord(){var current=String(monthKey()).slice(0,7),best=null;for(var i=0;i<st.hist.length;i++){var h=st.hist[i],key=h&&h.monthKey?String(h.monthKey).slice(0,7):"";if(!key&&h&&h.label){var d=new Date(h.label);if(!isNaN(d))key=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)}if(/^\d{4}-\d{2}$/.test(key)&&key<current&&(!best||key>best._compareKey)){best=h;best._compareKey=key}}if(best)delete best._compareKey;return best}
+function prevTotal(){var p=previousRecord();return p?p.total:null}
+function kpis(o){if(!o)return '<div class="glass kpi" style="grid-column:1/-1"><p>Aún no hay resultados. Calcula tu huella para ver tus indicadores.</p></div>';
+var pv=prevTotal(),base=pv||o.total,goal=r1(base*.9),prog=pv?Math.min(1,Math.max(0,(pv-o.total)/(pv*.1))):0,diff=pv?r1(pv-o.total):null,sav=pv?Math.max(0,diff):0,mxn=Math.round(sav*3.5);
+return '<div class="glass kpi">'+ring(Math.min(1,o.total/400),"#1a9be0")+'<b>'+o.total+' kg</b><span class="mut">Huella total al mes</span></div>'+
+'<div class="glass kpi"><svg width="56" height="56"><use href="#i-sim"/></svg><b>'+main(o)+'</b><span class="mut">Categoría principal</span></div>'+
+'<div class="glass kpi"><b>Meta −10 %: '+goal+' kg</b><div class="liq" role="progressbar" aria-valuenow="'+Math.round(prog*100)+'" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso hacia la meta"><i style="width:'+Math.round(prog*100)+'%"></i></div><span class="mut">'+(pv?'Avance: '+Math.round(prog*100)+' %':'Guarda otro mes para medir tu avance')+'</span></div>'+
+'<div class="glass kpi"><b>'+(pv?(diff>=0?sav+' kg':'Aumento de '+Math.abs(diff)+' kg'):'—')+'</b><span class="mut">'+(pv?(diff>=0?'Ahorro vs. mes anterior · ≈ $'+mxn+' MXN':'Aumento respecto al mes anterior'):'Sin comparación: guarda un registro de un mes anterior')+'</span></div>'}
+function donut(o){var tot=o.total||1,a=-Math.PI/2,s="";CAT.forEach(function(c){var v=o[c[1]];if(!v)return;var f=v/tot,b=a+f*2*Math.PI,R=80,r=48,x=function(g,q){return (100+q*Math.cos(g)).toFixed(1)},y=function(g,q){return (100+q*Math.sin(g)).toFixed(1)},lg=f>.5?1:0;
+if(f>.999){b=a+6.28}
+s+='<path tabindex="0" role="img" aria-label="'+c[0]+': '+v+' kg, '+Math.round(f*100)+'%" data-t="'+c[0]+': '+v+' kg CO₂e ('+Math.round(f*100)+'%)" d="M'+x(a,R)+' '+y(a,R)+' A'+R+' '+R+' 0 '+lg+' 1 '+x(b,R)+' '+y(b,R)+' L'+x(b,r)+' '+y(b,r)+' A'+r+' '+r+' 0 '+lg+' 0 '+x(a,r)+' '+y(a,r)+'Z" fill="'+c[2]+'" stroke="#fff" stroke-width="2"/>';a=b});
+var leg=CAT.map(function(c){return '<li><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+c[2]+'"></span> '+c[0]+': <b>'+o[c[1]]+' kg</b> ('+Math.round(o[c[1]]/tot*100)+'%)</li>'}).join("");
+return '<div class="row"><svg id="dn" viewBox="0 0 200 200" width="230" height="230" role="group" aria-label="Gráfica de dona por categoría">'+s+'<text x="100" y="98" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">'+o.total+'</text><text x="100" y="116" text-anchor="middle" font-size="11" fill="currentColor">kg CO₂e/mes</text></svg><ul style="list-style:none;padding:0">'+leg+'</ul></div>'}
+function tipBind(root){var t=$("tip");root.querySelectorAll("[data-t]").forEach(function(e){var show=function(ev){var r=e.getBoundingClientRect();t.textContent=e.getAttribute("data-t");t.style.left=(ev.clientX||r.left+r.width/2)+"px";t.style.top=((ev.clientY||r.top)-34)+"px";t.style.opacity=1},hide=function(){t.style.opacity=0};
+e.addEventListener("mousemove",show);e.addEventListener("focus",show);e.addEventListener("touchstart",show,{passive:true});e.addEventListener("mouseleave",hide);e.addEventListener("blur",hide);e.addEventListener("touchend",function(){setTimeout(hide,1500)})})}
+var REF=250,LV=[["🟢","Bajo","#b6f2a8"],["🟡","Moderado","#fff3a0"],["🟠","Alto","#ffc08a"],["🔴","Muy alto","#ff9a8a"]],NM={tr:"Transporte",el:"Electricidad",wa:"Residuos",fo:"Alimentación",pr:"Productos"};
+var REC={tr:["Comparte el auto con compañeros: con 3 personas bajas casi 70 % por persona.","Cambia 2 días de auto por autobús, bici o caminata.","Mantén las llantas infladas y el motor afinado: ahorras hasta 10 % de combustible.","Agrupa trayectos para evitar viajes cortos."],el:["Cambia tus focos por LED: gastan hasta 80 % menos.","Desconecta cargadores y equipos en espera.","Prefiere el ventilador y la luz natural.","Lava y plancha con carga completa."],wa:["Composta tus residuos orgánicos.","Separa PET, papel, vidrio y metales para reciclar.","Lleva termo y bolsa reutilizable.","Compra a granel y evita empaques de un solo uso."],fo:["Sustituye 2 comidas de res por pollo, huevo o leguminosas cada semana.","Planea porciones para no desperdiciar comida.","Prefiere productos locales y de temporada.","Reduce quesos y lácteos."],pr:["Usa botella reutilizable en lugar de desechables.","Compra ropa de segunda mano o intercambia prendas.","Repara tu celular o laptop antes de reemplazarlo.","Compra solo lo que necesitas."]};
+function mk(o){var m=-1,k="tr";CAT.forEach(function(c){if((o[c[1]]||0)>m){m=o[c[1]]||0;k=c[1]}});return k}
+function extras(o){var t=o.total/REF,l=LV[t<.6?0:t<1?1:t<1.4?2:3],k=mk(o),r=$("res"),pv=previousRecord(),comparison=pv?'<div class="grid g2"><div class="kpi"><b>'+pv.total+' kg</b><span class="mut">Último registro anterior · '+pv.label+'</span></div><div class="kpi"><b>'+o.total+' kg</b><span class="mut">Mes seleccionado · '+lab()+'</span></div></div><p><b>'+(pv.total-o.total>=0?'Reducción: ':'Aumento: ')+Math.abs(r1(pv.total-o.total))+' kg CO₂e/mes ('+(pv.total?Math.abs(Math.round((pv.total-o.total)/pv.total*100)):0)+' %)</b></p>':'<p class="mut">Todavía no hay un registro de un mes anterior al mes seleccionado. Guarda primero el cálculo de ese mes y después calcula el siguiente para compararlos.</p>';
+r.insertAdjacentHTML("afterbegin",'<div class="glass" style="margin-bottom:16px"><span class="badge" style="background:linear-gradient(#fff,'+l[2]+')">'+l[0]+' Impacto '+l[1]+'</span><p class="mut">Rangos orientativos internos del prototipo, calculados contra un promedio estudiantil de referencia de '+REF+' kg CO₂e/mes. No son límites normativos oficiales.</p></div>');
+r.insertAdjacentHTML("beforeend",'<div class="grid g2" style="margin-top:16px"><div class="glass"><h2>Recomendaciones para ti</h2><p class="mut">Tu mayor fuente de emisiones es <b>'+NM[k]+'</b>.</p><ul class="rec">'+REC[k].map(function(x){return "<li>"+x+"</li>"}).join("")+'</ul></div><div class="glass"><h2>Comparación mensual</h2>'+comparison+'</div></div>')}
+
+var mode="quick",stp=1;
+function stepUI(){var w=mode==="wiz";document.querySelectorAll("#f [data-step]").forEach(function(e){e.hidden=w&&+e.dataset.step!==stp});$("wizBar").hidden=!w;$("wizNav").hidden=!w;$("calcBar").hidden=w&&stp<4;$("wizPct").style.width=stp*25+"%";$("wizTxt").textContent="Paso "+stp+" de 4";$("pv").disabled=stp===1;$("nx").hidden=stp===4;$("mQ").setAttribute("aria-pressed",String(!w));$("mW").setAttribute("aria-pressed",String(w))}
+function veh(p,nm,kml,id){return '<div><h4 style="margin:8px 0 0">'+nm+'</h4><label for="'+id+'">Km por día de uso</label><input type="number" id="'+id+'" min="0" value="0"><label for="days'+p+'">Días por semana</label><input type="number" id="days'+p+'" min="0" max="7" value="0"><label for="fuel'+p+'">Combustible</label><select id="fuel'+p+'"><option value="gas">Gasolina</option><option value="die">Diésel</option></select><label for="kml'+p+'">Rendimiento aproximado (km/L)</label><input type="number" id="kml'+p+'" min="1" value="'+kml+'"><label for="pers'+p+'">Personas que viajan (contigo)</label><input type="number" id="pers'+p+'" min="1" max="8" value="1"></div>'}
+function renderRes(){var o=st.cur;$("res").innerHTML=o?'<div class="grid g4">'+kpis(o)+'</div><div class="glass" style="margin-top:16px"><h2>Desglose por categoría</h2>'+donut(o)+'</div>':"";if(o){tipBind($("res"));extras(o)}$("kpiHome").innerHTML=kpis(o);$("liveV").textContent=o?o.total+" kg/mes":"—"}
+function simUI(){var o=st.cur,b=$("simBox");if(!o){b.innerHTML='<p>Sin datos todavía.</p><button class="btn" data-go="calc">Ir a la calculadora</button>';return}
+b.innerHTML='<div class="grid g2"><div><label for="s1">Días de auto sustituidos por autobús o bici: <b id="o1">0</b> de 5</label><input type="range" id="s1" min="0" max="5" value="0"><label for="s2">Reducir consumo eléctrico: <b id="o2">0</b> %</label><input type="range" id="s2" min="0" max="60" value="0"><label for="s3">Separar y compostar residuos orgánicos: <b id="o3">0</b> %</label><input type="range" id="s3" min="0" max="100" value="0"></div><div id="simOut" class="glass kpi"></div></div>';
+var go=function(){var d=+$("s1").value,e=+$("s2").value,c=+$("s3").value;$("o1").textContent=d;$("o2").textContent=e;$("o3").textContent=c;
+var i=o.inp,km=Math.min(1,d/5)*wk(i).C*W,s1=Math.max(0,km*((o.efc||F.car)-F.bus)),m1=km*1.0,s2=o.el*e/100,m2=(i.kwh||0)*e/100*1.5,s3=(i.org?i.org*W*F2.org:o.wa*.4)*.7*c/100,tot=s1+s2+s3,nt=Math.max(0,o.total-tot);
+$("simOut").innerHTML='<b>−'+r1(tot)+' kg CO₂e/mes</b><span class="mut">Nueva huella: '+r1(nt)+' kg</span><p><b>≈ $'+Math.round(m1+m2)+' MXN al mes</b> de ahorro estimado</p><div class="liq"><i style="width:'+Math.min(100,tot/o.total*100*3)+'%"></i></div><p class="mut">Meta −10 %: '+(tot>=o.total*.1?"¡alcanzada con este escenario!":"te faltan "+r1(o.total*.1-tot)+" kg")+'</p>'};
+b.querySelectorAll("input").forEach(function(x){x.addEventListener("input",go)});go()}
+function histUI(){var h=st.hist,b=$("histBox");if(!h.length){b.innerHTML='<p>Todavía no hay registros. Calcula tu huella o carga el ejemplo.</p>';return}
+var mx=Math.max.apply(null,h.map(function(x){return x.total}))||1,w=Math.max(300,h.length*70),bars=h.map(function(x,k){var hh=x.total/mx*150;return '<g><rect tabindex="0" data-t="'+x.label+': '+x.total+' kg CO₂e" aria-label="'+x.label+': '+x.total+' kg" x="'+(k*70+14)+'" y="'+(170-hh)+'" width="42" height="'+hh+'" rx="8" fill="url(#gB)" stroke="#fff"/><text x="'+(k*70+35)+'" y="188" text-anchor="middle" font-size="11" fill="currentColor">'+x.label.slice(0,8)+'</text></g>'}).join(""),pts=h.map(function(x,k){return (k*70+35)+","+(170-x.total/mx*150)}).join(" ");
+var tr=h.length>1?r1((h[h.length-1].total-h[0].total)/h[0].total*100):0;
+b.innerHTML='<div class="scroll"><svg viewBox="0 0 '+w+' 196" width="'+w+'" height="196" role="group" aria-label="Barras de huella mensual">'+bars+'<polyline points="'+pts+'" fill="none" stroke="#ee6a30" stroke-width="3"/></svg></div><p>Tendencia: <b>'+(tr>0?"+":"")+tr+' %</b> desde el primer registro.</p><div class="scroll"><table><thead><tr><th>Mes</th><th>Transp.</th><th>Elec.</th><th>Resid.</th><th>Alim.</th><th>Prod.</th><th>Total</th><th>Acción</th></tr></thead><tbody>'+h.map(function(x,k){return '<tr><td>'+x.label+'</td><td>'+x.tr+'</td><td>'+x.el+'</td><td>'+x.wa+'</td><td>'+x.fo+'</td><td>'+(x.pr||0)+'</td><td><b>'+x.total+'</b></td><td><button type="button" class="btn sm red histDelete" data-index="'+k+'">Borrar</button></td></tr>'}).join("")+'</tbody></table></div>';
+b.querySelectorAll(".histDelete").forEach(function(btn){btn.addEventListener("click",function(){var k=Number(btn.getAttribute("data-index"));if(!Number.isInteger(k)||k<0||k>=st.hist.length)return;var removed=st.hist.splice(k,1)[0];if(st.cur&&st.cur.monthKey===removed.monthKey)st.cur=null;if(!sv())return;renderRes();histUI();toast("Registro de "+removed.label+" eliminado")})});tipBind(b)}
+function itoUI(){var p=st.pilot,b=$("itoBox");if(!p.length){b.innerHTML='<p>No hay datos. Agrega estudiantes o simula una muestra.</p>';return}
+var av=function(k){return r1(p.reduce(function(a,x){return a+x[k]},0)/p.length)},cnt={};p.forEach(function(x){cnt[x.m]=(cnt[x.m]||0)+1});
+var top=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]})[0],cats=[["Transporte",av("tr"),"#1a9be0"],["Electricidad",av("el"),"#ffb81c"],["Residuos",av("wa"),"#43c05a"]],mx=Math.max(cats[0][1],cats[1][1],cats[2][1],1);
+b.innerHTML='<div class="grid g4"><div class="glass kpi"><b>'+p.length+'</b><span class="mut">Estudiantes en la muestra</span></div><div class="glass kpi"><b>'+top+'</b><span class="mut">Transporte más usado ('+Math.round(cnt[top]/p.length*100)+'%)</span></div><div class="glass kpi"><b>'+av("d")+' %</b><span class="mut">Reducción promedio</span></div><div class="glass kpi"><b>'+r1(av("tr")+av("el")+av("wa"))+' kg</b><span class="mut">Huella promedio al mes</span></div></div><h3 style="margin-top:14px">Promedio por categoría</h3>'+cats.map(function(c){return '<p>'+c[0]+': <b>'+c[1]+' kg</b></p><div class="liq" style="--c:'+c[2]+'"><i style="width:'+c[1]/mx*100+'%;background:'+c[2]+'"></i></div>'}).join("")}
+function sample(){var M=["Autobús","Autobús","Autobús","Auto","Taxi","Bici/caminata"],a=[];for(var k=0;k<30;k++){var q=function(s){return(Math.sin(k*s+1)+1)/2};a.push({tr:r1(20+q(1.7)*80),el:r1(25+q(2.3)*50),wa:r1(8+q(3.1)*18),m:M[Math.floor(q(4.3)*5.99)],d:r1(q(5.7)*16)})}return a}
+function addHist(o,label){var e=Object.assign({label:label},o);delete e.inp;e.inp=o.inp;st.hist.push(e)}
+function lab(){var v=monthKey(),p=v.split("-");return new Date(+p[0],+p[1]-1,1).toLocaleDateString("es-MX",{month:"short",year:"numeric"})}
+function saveCurrentMonth(o){var key=String(monthKey()).slice(0,7),entry=Object.assign({},o,{label:lab(),monthKey:key}),idx=-1;for(var i=0;i<st.hist.length;i++)if(String(st.hist[i].monthKey||"").slice(0,7)===key){idx=i;break}if(idx>=0)st.hist[idx]=entry;else st.hist.push(entry);st.hist.sort(function(a,b){return String(a.monthKey||"").localeCompare(String(b.monthKey||""))});return entry}
+function show(id){document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("on",v.id==="v-"+id)});document.querySelectorAll(".tab").forEach(function(t){t.setAttribute("aria-selected",t.dataset.id===id)});if(id==="sim")simUI();if(id==="hist")histUI();if(id==="ito")itoUI();try{if(location.protocol!=="file:"&&location.hash!=="#"+id)history.replaceState(null,"","#"+id)}catch(e){}try{window.scrollTo(0,0)}catch(e){}}
+function csv(){var l=["mes,transporte,electricidad,residuos,alimentacion,productos,total"];st.hist.forEach(function(x){l.push([x.label,x.tr,x.el,x.wa,x.fo,x.pr||0,x.total].join(","))});return l.join("\n")}
+function dl(name,txt,type){try{var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:type}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast("Archivo generado: "+name)}catch(e){toast("No se pudo descargar")}}
+function transportUI(){var v=$("transportType").value,isVeh=v==="car"||v==="moto";$("veh").hidden=!isVeh;$("taxiPanel").hidden=v!=="taxi";$("busPanel").hidden=v!=="bus";$("walkPanel").hidden=v!=="walk";var a=$("veh").children;for(var i=0;i<a.length;i++)a[i].hidden=!(isVeh&&((v==="car"&&i===0)||(v==="moto"&&i===1)))}
+function showNumberError(e){var m=e.parentNode.querySelector('.field-error[data-for="'+e.id+'"]');if(e.value!==""&&Number(e.value)<0){e.classList.add("invalid");if(!m){m=document.createElement("small");m.className="field-error";m.setAttribute("data-for",e.id);e.insertAdjacentElement("afterend",m)}m.textContent="No se aceptan números negativos."}else{e.classList.remove("invalid");if(m)m.textContent=""}}
+function validateNumbers(){var a=document.querySelectorAll('input[type="number"]'),ok=true;for(var i=0;i<a.length;i++){showNumberError(a[i]);if(a[i].value!==""&&Number(a[i].value)<0)ok=false}if(!ok)toast("Corrige los campos marcados: no se aceptan números negativos.");return ok}
+function init(){ld();$("veh").innerHTML=veh("C","Automóvil",12,"car")+veh("M","Motocicleta",30,"moto");$("transportType").addEventListener("change",transportUI);transportUI();$("calcMonth").min=currentMonthKey();$("calcMonth").value=currentMonthKey();$("calcMonth").addEventListener("change",function(){var e=this,min=currentMonthKey();e.min=min;if(e.value&&e.value<min){toast("Fecha no permitida: solo puedes registrar el mes actual o uno futuro.");e.value=min; e.setCustomValidity("Selecciona el mes actual o uno futuro.");}else{e.setCustomValidity("")}});
+$("tabs").innerHTML=TABS.map(function(t){return '<button class="tab" role="tab" data-id="'+t[0]+'" aria-selected="false"><svg aria-hidden="true"><use href="#i-'+t[2]+'"/></svg>'+t[1]+'</button>'}).join("");
+$("ftb").innerHTML=FACT.map(function(f){return '<tr><td>'+f[0]+'</td><td>'+f[1]+'</td><td>'+f[2]+'</td><td>'+f[3]+'</td><td>'+f[4]+'</td></tr>'}).join("");
+document.body.addEventListener("click",function(e){var t=e.target;while(t&&t!==document.body&&!((t.classList&&t.classList.contains("tab"))||(t.getAttribute&&t.getAttribute("data-go"))))t=t.parentNode;if(!t||t===document.body)return;show((t.getAttribute("data-id")||t.getAttribute("data-go")))});
+document.querySelectorAll('input[type="number"]').forEach(function(e){e.addEventListener("input",function(){showNumberError(e)});e.addEventListener("change",function(){showNumberError(e)})});
+$("foodOn").addEventListener("change",function(){$("foodBox").hidden=!this.checked});
+$("exBtn").addEventListener("click",function(){fill(EX);show("calc");toast("Ejemplo de estudiante ITO cargado. Puedes revisar y modificar los datos en la calculadora.")});
+$("demoAll").addEventListener("click",function(){fill(EX);enforceCurrentMonth();show("calc");toast("Ejemplo de estudiante ITO cargado en la calculadora. Revísalo y pulsa Calcular y guardar para registrarlo.")});
+$("calcBtn").addEventListener("click",function(){
+try{
+if(!enforceCurrentMonth()){toast("Fecha no permitida: no puedes registrar meses anteriores al actual.");$("calcMonth").value=currentMonthKey();return}
+if(!$("priv").checked){toast("Acepta el aviso de privacidad antes de calcular");$("priv").focus();return}
+if(!validateNumbers())return;
+var o=calc(read());
+if(!o.total){toast("Escribe al menos un dato mayor que cero");return}
+st.cur=o;
+var saved=saveCurrentMonth(o);
+if(!sv()){return}
+// Confirmar el guardado antes de actualizar gráficas o limpiar el formulario.
+toast("¡Registro de "+saved.label+" guardado! Huella: "+o.total+" kg CO₂e/mes.");
+try{renderRes();histUI()}catch(uiError){console.error("Error al actualizar resultados",uiError);toast("El registro sí se guardó, pero hubo un problema al actualizar la vista.")}
+var f=$("f");f.reset();
+f.querySelectorAll("input[type=number]").forEach(function(x){if(x.id==="daysC"||x.id==="daysM"||x.id.indexOf("kml")===0||x.id.indexOf("pers")===0)return;if(x.hasAttribute("min")&&Number(x.getAttribute("min"))>0)return;x.value="0"});
+$("foodBox").hidden=true;$("prodBox").hidden=true;transportUI();stepUI();
+}catch(err){console.error("Error al calcular y guardar",err);toast("No se pudo completar el registro: "+(err&&err.message?err.message:"error inesperado"))}
+});
+
+
+$("expJ").addEventListener("click",function(){dl("ecohuella.json",JSON.stringify(st.hist,null,2),"application/json")});
+$("expC").addEventListener("click",function(){dl("ecohuella.csv",csv(),"text/csv")});
+$("delAll").addEventListener("click",function(){var b=$("delAll");if(b.dataset.confirm!=="yes"){b.dataset.confirm="yes";b.textContent="Confirmar borrado";toast("Pulsa otra vez para borrar todo el historial de esta cuenta");return}st.hist=[];st.cur=null;st.pilot=[];if(!sv())return;b.dataset.confirm="no";b.textContent="Borrar todo";renderRes();histUI();itoUI();toast("Se borraron todos los datos de esta cuenta")});
+$("simPilot").addEventListener("click",function(){st.pilot=sample();sv();itoUI();toast("Muestra simulada de 30 estudiantes")});
+$("clrPilot").addEventListener("click",function(){st.pilot=[];sv();itoUI()});
+$("pAdd").addEventListener("click",function(){st.pilot.push({tr:n("pT"),el:n("pE"),wa:n("pR"),m:$("pM").value,d:Math.min(100,n("pD"))});sv();itoUI();toast("Estudiante agregado a la muestra")});
+$("themeBtn").addEventListener("click",function(){var d=document.documentElement,cur=d.getAttribute("data-theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"),nx=cur==="dark"?"light":"dark";d.setAttribute("data-theme",nx);this.textContent=nx==="dark"?"☀️ Tema":"🌙 Tema";toast(nx==="dark"?"Noche bioluminiscente":"Día Aero")});
+$("prodOn").addEventListener("change",function(){$("prodBox").hidden=!this.checked});
+$("mQ").addEventListener("click",function(){mode="quick";stepUI()});
+$("mW").addEventListener("click",function(){mode="wiz";stp=1;stepUI()});
+$("pv").addEventListener("click",function(){stp=Math.max(1,stp-1);stepUI()});
+$("nx").addEventListener("click",function(){stp=Math.min(4,stp+1);stepUI()});
+$("wSug").addEventListener("click",function(){var t=n("wTot");if(!t){toast("Escribe primero el total aproximado");return}[["org",.45],["pap",.15],["pet",.12],["vid",.05],["met",.03],["waste",.2]].forEach(function(a){$(a[0]).value=r1(t*a[1])});toast("Reparto sugerido: confírmalo o ajústalo")});
+$("cam").addEventListener("change",function(){var f=this.files&&this.files[0];if(!f)return;if(!f.type||f.type.indexOf("image/")!==0){toast("Selecciona una imagen válida");return}var rd=new FileReader();rd.onload=function(e){$("receiptPreview").src=e.target.result;$("receiptPreview").hidden=false;$("ocrBox").hidden=false;$("ocrMsg").textContent="Recibo cargado. Si no se detectan los kWh automáticamente, escríbelos manualmente."; $("ocrKwh").value="";$("ocrDays").value="60"};rd.onerror=function(){$("ocrBox").hidden=false;$("ocrMsg").textContent="No se pudo leer la imagen. Introduce los kWh manualmente."};rd.readAsDataURL(f)});
+$("ocrOk").addEventListener("click",function(){var k=Number($("ocrKwh").value);if(!isFinite(k)||k<=0){$("ocrMsg").textContent="Escribe los kWh bimestrales del recibo.";return}$("kwh").value=k;$("ocrBox").hidden=true;toast("Consumo bimestral registrado. Se dividirá entre dos.")});
+stepUI();renderRes();show((location.hash||"#inicio").slice(1).replace(/[^a-z]/g,"")||"inicio");if(!document.querySelector(".view.on"))show("inicio")}
+window.ehActivateUser=function(mail){st={cur:null,hist:[],pilot:[]};userKey="_"+String(mail||"").toLowerCase().replace(/[^a-z0-9]/g,"_");ld();renderRes();histUI();itoUI();};
+init()})();
+</script><script>
+(function(){
+"use strict";
+function $(id){return document.getElementById(id)}
+function getA(){try{return JSON.parse(localStorage.getItem("eh_accounts_v1")||"{}")}catch(e){return {}}}
+function putA(a){try{localStorage.setItem("eh_accounts_v1",JSON.stringify(a));return true}catch(e){$("authMsg").textContent="El navegador no permite guardar. Prueba Safari/Chrome o abre el archivo desde una ubicación HTTPS.";return false}}
+function msg(id,t){$(id).textContent=t||""}
+function mode(m){$("loginForm").hidden=m!=="login";$("registerForm").hidden=m!=="register";$("resetBox").hidden=true}
+function reveal(btn,input){$(btn).onclick=function(){var x=$(input);x.type=x.type==="password"?"text":"password";this.textContent=x.type==="password"?"Ver":"Ocultar"}}
+reveal("showLogin","loginPass");reveal("showReg","regPass");reveal("showReg2","regPass2");reveal("showReset","resetPass");
+$("loginTab").onclick=function(){mode("login")};$("registerTab").onclick=function(){mode("register")};
+$("regType").onchange=function(){$("institutionWrap").hidden=this.value!=="estudiante"};
+function enter(u){var mail=u.email.toLowerCase();try{localStorage.setItem("eh_session_v1",mail)}catch(e){}if(typeof window.ehActivateUser==="function")window.ehActivateUser(mail);$("authScreen").hidden=true;$("appShell").hidden=false;$("profileName").textContent="Hola, "+u.name.split(" ")[0];window.scrollTo(0,0)}
+$("loginForm").onsubmit=function(e){e.preventDefault();var a=getA(),mail=$("loginEmail").value.trim().toLowerCase(),u=a[mail],p=$("loginPass").value,ok=true;msg("loginEmailErr","");msg("loginPassErr","");if(!mail){msg("loginEmailErr","Escribe tu correo.");ok=false}else if(!/^\S+@\S+\.\S+$/.test(mail)){msg("loginEmailErr","Correo no válido.");ok=false}else if(!u){msg("loginEmailErr","No existe una cuenta con ese correo.");ok=false}if(!p){msg("loginPassErr","Escribe tu contraseña.");ok=false}else if(u&&u.password!==p){msg("loginPassErr","Contraseña incorrecta. Revisa mayúsculas y minúsculas.");ok=false}if(!ok)return;enter(u)};
+$("registerForm").onsubmit=function(e){e.preventDefault();var a=getA(),name=$("regName").value.trim(),mail=$("regEmail").value.trim().toLowerCase(),birth=$("regBirth").value,type=$("regType").value,inst=$("regInstitution").value.trim(),p=$("regPass").value,p2=$("regPass2").value,ok=true;["regNameErr","regEmailErr","regBirthErr","regInstitutionErr","regPassErr","regPass2Err"].forEach(function(x){msg(x,"")});if(!name){msg("regNameErr","Escribe tu nombre.");ok=false}if(!/^\S+@\S+\.\S+$/.test(mail)){msg("regEmailErr","Correo no válido.");ok=false}else if(a[mail]){msg("regEmailErr","Ya existe una cuenta con ese correo.");ok=false}if(!birth){msg("regBirthErr","Selecciona tu fecha de nacimiento.");ok=false}if(type==="estudiante"&&!inst){msg("regInstitutionErr","Escribe tu institución.");ok=false}if(p.length<6){msg("regPassErr","Usa al menos 6 caracteres.");ok=false}if(p!==p2){msg("regPass2Err","Las contraseñas no coinciden.");ok=false}if(!ok)return;a[mail]={name:name,email:mail,birth:birth,type:type,institution:inst,password:p};if(!putA(a))return;$("registerForm").reset();mode("login");$("loginEmail").value=mail;$("authMsg").textContent="Cuenta creada. Ahora inicia sesión."};
+$("forgotBtn").onclick=function(){$("loginForm").hidden=true;$("registerForm").hidden=true;$("resetBox").hidden=false};
+$("resetCancel").onclick=function(){mode("login")};
+$("resetSave").onclick=function(){var a=getA(),mail=$("resetEmail").value.trim().toLowerCase(),u=a[mail],p=$("resetPass").value,p2=$("resetPass2").value,ok=true;["resetEmailErr","resetBirthErr","resetPassErr","resetPass2Err"].forEach(function(x){msg(x,"")});if(!u){msg("resetEmailErr","No encontramos esa cuenta.");ok=false}else if(u.birth!==$("resetBirth").value){msg("resetBirthErr","La fecha no coincide.");ok=false}if(p.length<6){msg("resetPassErr","Usa al menos 6 caracteres.");ok=false}if(p!==p2){msg("resetPass2Err","Las contraseñas no coinciden.");ok=false}if(!ok)return;u.password=p;if(putA(a)){mode("login");$("loginEmail").value=mail;$("authMsg").textContent="Contraseña actualizada."}};
+$("logoutBtn").onclick=function(){try{localStorage.removeItem("eh_session_v1")}catch(e){}$("appShell").hidden=true;$("authScreen").hidden=false;$("profileName").textContent="";$("loginPass").value="";$("authMsg").textContent="Sesión cerrada. Tus registros siguen guardados en este dispositivo." ;mode("login");window.scrollTo(0,0)};
+$("designerBtn").onclick=function(){var a=getA(),keys=Object.keys(a),html="<p><b>"+keys.length+"</b> cuentas en este navegador.</p>";if(keys.length){html+='<div class="scroll"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Tipo</th><th>Institución</th></tr></thead><tbody>';keys.forEach(function(k){var u=a[k];html+="<tr><td>"+u.name+"</td><td>"+u.email+"</td><td>"+u.type+"</td><td>"+(u.institution||"—")+"</td></tr>"});html+="</tbody></table></div>"}$("designerList").innerHTML=html;$("designerBox").hidden=false};
+$("closeDesigner").onclick=function(){$("designerBox").hidden=true};
+$("exportAccounts").onclick=function(){var a=getA(),out={};Object.keys(a).forEach(function(k){var u=a[k],key="_"+k.replace(/[^a-z0-9]/g,"_");out[k]={profile:{name:u.name,email:u.email,birth:u.birth,type:u.type,institution:u.institution},history:JSON.parse(localStorage.getItem("eh_h"+key)||"[]")}});var blob=new Blob([JSON.stringify(out,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="ecohuella_usuarios.json";link.click();setTimeout(function(){URL.revokeObjectURL(url)},1000)};
+$("clearAccounts").onclick=function(){var b=$("clearAccounts");if(b.dataset.confirm!="yes"){b.dataset.confirm="yes";b.textContent="Confirmar borrado de todas las cuentas";return}var a=getA();Object.keys(a).forEach(function(k){var key="_"+k.replace(/[^a-z0-9]/g,"_");["eh_h","eh_c","eh_p"].forEach(function(x){try{localStorage.removeItem(x+key)}catch(e){}})});try{localStorage.removeItem("eh_accounts_v1");localStorage.removeItem("eh_session_v1")}catch(e){}b.dataset.confirm="no";b.textContent="Borrar cuentas locales";$("designerList").innerHTML="<p>Cuentas locales borradas.</p>"};
+var session="";try{session=localStorage.getItem("eh_session_v1")||""}catch(e){}var accounts=getA();if(session&&accounts[session]){$("authScreen").hidden=true;$("appShell").hidden=false;$("profileName").textContent="Hola, "+accounts[session].name.split(" ")[0];if(typeof window.ehActivateUser==="function")window.ehActivateUser(session);window.ehUserKey="_"+session.replace(/[^a-z0-9]/g,"_");}else{$("authScreen").hidden=false;$("appShell").hidden=true;mode("login")}
+})();
+</script></body></html>
